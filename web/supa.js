@@ -16,10 +16,13 @@ const fire=c=>subs[c]?.({docs:c=='mail'?asDocs(mailDocs()):asDocs(new Map([...bi
 const keyOf=(c,r)=>c=='mail'?r.uid+'|'+r.kind+'|'+r.id:r.id;
 const place=(c,r)=>{const k=keyOf(c,r),o=bin(c).get(k);touched.add(c+k);if(o&&o.updated_at>r.updated_at)return;bin(c).set(k,r)};
 async function pages(q){const out=[];for(let i=0;;i+=500){const d=ok(await q().range(i,i+499));out.push(...d);if(d.length<500)return out}}
+// verified and admin badges: handed out in the database only, so nobody can give themselves one
+const badges=new Map;
 let loading;
 const load=()=>loading??=(async()=>{try{touched.clear();
-  const [docs,mod,priv,mail]=await Promise.all([pages(()=>sb.from('docs').select('*').order('col').order('id')),pages(()=>sb.from('moderation').select('*').order('id')),
-    me?pages(()=>sb.from('private_docs').select('*').order('id')):[],me?pages(()=>sb.from('mail').select('*').order('uid').order('kind').order('id')):[]]);
+  const [docs,mod,priv,mail,bd]=await Promise.all([pages(()=>sb.from('docs').select('*').order('col').order('id')),pages(()=>sb.from('moderation').select('*').order('id')),
+    me?pages(()=>sb.from('private_docs').select('*').order('id')):[],me?pages(()=>sb.from('mail').select('*').order('uid').order('kind').order('id')):[],sb.from('handles').select('uid,badges').neq('badges','{}')]);
+  if(bd.data){badges.clear();for(const r of bd.data)badges.set(r.uid,r.badges)}
   const fresh=(c,l)=>{const m=new Map(l.map(r=>[keyOf(c,r),r]));for(const[k,r]of bin(c))if(touched.has(c+k)&&!(m.get(k)?.updated_at>r.updated_at))m.set(k,r);cache[c]=m;fire(c)};
   for(const c of COLS)fresh(c,docs.filter(r=>r.col==c));fresh('moderation',mod);fresh('priv',priv);fresh('mail',mail)}
   finally{loading=null}})();
@@ -51,7 +54,7 @@ function doc(p){const a=p.split('/'),id=a.pop(),c=a[0];const T=c=='data'?['priva
     async set(data){if(c=='mail')return saveMail(data);const r=ok(await sb.from(T[0]).upsert({...T[1],data}).select().single());if(T[2])place(T[2],r)}}}
 const db={doc,collection:p=>({onSnapshot(f,err){if(p=='reports'){sb.from('reports').select('*').then(r=>f({docs:asDocs(new Map((r.data||[]).map(x=>[x.uid,x.data]))),metadata:{fromCache:false}}));return()=>{}}
     subs[p.startsWith('data/')?'priv':p]=f;start();return()=>{}}}),
-  claim:async h=>ok(await sb.rpc('claim_handle',{h}))};
+  claim:async h=>ok(await sb.rpc('claim_handle',{h})),badges};
 
 /* ---------- files ---------- */
 const EXT={'video/mp4':'mp4','video/webm':'webm','video/quicktime':'mov','image/jpeg':'jpg','image/png':'png','image/webp':'webp','image/gif':'gif'};

@@ -9,6 +9,8 @@ export const logo=raw('<svg class="logo" role="img" aria-label="Scoop"><use href
 const HUE=['#4d4d4d','#e0445c','#3c62d8','#b8541f','#7a4bc9','#0b7f93','#b23a8b','#55702a'];
 export const av=(u,z=44)=>{const p=person(u),c=HUE[[...u].reduce((n,x)=>n+x.charCodeAt(),0)%8],im=p.avatar&&url(p.avatar);
   return raw(`<span class="av ${isLive(u)?'lv':''}" style="width:${z}px;height:${z}px;font-size:${z*.42}px;${u=='scoop'?'background:var(--g)':im?`background-image:url('${encodeURI(im).replace(/'/g,'%27')}')`:`background:${c}`}">${u=='scoop'?'<svg><use href="#logo"/></svg>':im?'':html`${(p.name||'?').trim()[0]?.toUpperCase()}`}</span>`)};
+// the tick and the Admin label beside a name; `tick` leaves the label out where space is tight
+export const badge=(u,tick)=>{const b=S.badges.get(u);return b?html`${b.includes('verified')?raw('<svg class="vf" viewBox="0 0 24 24" role="img" aria-label="Verified"><path fill="#20a4f3" d="M12 1.500l2.700 2.100 3.400-.300 1.100 3.200 2.900 1.800-.900 3.300.900 3.300-2.900 1.800-1.100 3.200-3.400-.300L12 21.700l-2.700-2.100-3.400.300-1.100-3.200-2.900-1.800.900-3.300-.900-3.300 2.900-1.800 1.100-3.200 3.400.300z"/><path fill="none" stroke="#fff" stroke-width="2.300" stroke-linecap="round" stroke-linejoin="round" d="M7.800 11.800l2.900 2.900 5.500-5.800"/></svg>'):''}${b.includes('admin')&&!tick?raw('<span class="adm">Admin</span>'):''}`:''};
 export const bg=id=>{const u=url(id);return u?raw(`style="background-image:url('${encodeURI(u).replace(/'/g,'%27')}')"`):''};
 let tt;export const toast=m=>{const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),3200)};
 export const A={};                       // data-a="name" → A.name(element, event)

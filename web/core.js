@@ -19,7 +19,7 @@ export const mmss=s=>(s/60|0)+':'+String(Math.floor(s%60)).padStart(2,'0');
 export const SOUNDS=[['bounce','Bounce House',16],['golden-hour','Golden Hour',20.9],['pan-flip','Pan Flip',15],['night-cat','Night Cat',18.5],['deep-blue','Deep Blue',19],['arcade-run','Arcade Run',13.7]].map(([f,title,dur])=>({id:'pow-'+f /* kept: posts already use these ids */,title,by:'scoop',url:'sounds/'+f+'.mp3',dur}));
 const BRAND={handle:'scoop',name:'Scoop',bio:'',builtin:1};
 
-export const S={uid:null,ready:false,mode:'loading',canWrite:false,admin:false,me:null,posts:new Map,comments:new Map,idx:{},
+export const S={uid:null,ready:false,mode:'loading',canWrite:false,admin:false,badges:new Map,me:null,posts:new Map,comments:new Map,idx:{},
  profiles:new Map,feed:new Map,acts:new Map,talk:new Map,mail:new Map,live:new Map,mod:new Map,priv:new Map};
 const COL=['profiles','feed','acts','talk','mail','live'];
 let db,assets,use;const subs=new Set,loaded=new Set,blobs=new Map;
@@ -60,7 +60,7 @@ export async function boot(){
   if(hosted){const m=await import('./supa.js');({use,auth,mediaUrl,recovering}=m)}else use=(m=>n=>m[n]??=localUse(n))({});
   const [d,u]=await Promise.all([use('db'),use('user')]);
   if(!d){S.mode='offline';buildPosts();buildIdx();changed('profiles');return}
-  db=d;S.uid=await u?.id()||null;assets=await use('assets');
+  db=d;S.badges=d.badges||S.badges;S.uid=await u?.id()||null;assets=await use('assets');
   S.canWrite=!!S.uid&&(await u.can('data.write'))!==false;S.admin=!!(await u?.canEdit());S.mode=hosted?'on':'local';
   const slow=setTimeout(()=>{S.slow=true;changed('profiles')},10000);
   const sub=(name,path,map)=>db.collection(path).onSnapshot(s=>{
@@ -113,7 +113,7 @@ const rawKey=async(o,by)=>dec(await pair(by),o.w[S.uid]);
 
 /* ---------- people ---------- */
 export const person=u=>u=='scoop'?BRAND:S.profiles.get(u)||{handle:'unknown',name:'Someone',gone:1};
-export const byHandle=h=>{h=h.toLowerCase();if(h=='scoop')return'scoop';for(const[u,p]of S.profiles)if(p.handle==h)return u};
+export const byHandle=h=>{h=h.toLowerCase();for(const[u,p]of S.profiles)if(p.handle==h)return u;if(h=='scoop')return'scoop'};
 export const follows=(a,b)=>!!S.acts.get(a)?.follows?.[b]&&(!S.profiles.get(b)?.private||!!S.profiles.get(b).ok?.[a]);
 export const requested=(a,b)=>!!S.acts.get(a)?.follows?.[b]&&!follows(a,b);
 export const friends=(a,b)=>follows(a,b)&&follows(b,a);
@@ -178,7 +178,7 @@ export async function comment(pid,t,r){const p=S.posts.get(pid),c={id:uidgen(),p
   return save('talk',d=>{d.c=[...(d.c||[]),c].slice(-900)})}
 export const uncomment=id=>save('talk',d=>{d.c=(d.c||[]).filter(c=>c.id!=id)});
 export async function claim(h){h=h.toLowerCase();if(!/^[a-z0-9_.]{3,20}$/.test(h))throw Error('Use 3 to 20 letters, numbers, dots or underscores.');
-  if(h=='scoop'||h=='pow'||people().some(p=>p.handle==h&&p.uid!=S.uid))throw Error('@'+h+' is taken. Try another.');
+  if((!S.admin&&(h=='scoop'||h=='pow'))||people().some(p=>p.handle==h&&p.uid!=S.uid))throw Error('@'+h+' is taken. Try another.');
   if(db.claim){if(!await db.claim(h))throw Error('@'+h+' is taken. Try another.');return h}
   const ref=db.doc('handles/'+h);let l;try{l=await ref.acquire({holder:S.uid,ttlMs:8000})}catch{throw Error('You can watch here, but making an account needs permission from the owner.')}
   const g=await ref.get();if(!l.acquired||(g.exists&&g.data().uid&&g.data().uid!=S.uid))throw Error('@'+h+' is taken. Try another.');
