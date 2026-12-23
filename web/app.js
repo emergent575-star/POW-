@@ -278,3 +278,4 @@ new MutationObserver(()=>{for(const i of['ct','mt']){const t=$('#'+i);if(t&&!t._
 {const bars=()=>{const vid=!gateOpen()&&(!!$('#layer').firstChild||(innerWidth<900&&$('#app').classList.contains('dark'))),m=document.documentElement.dataset.mode;document.documentElement.classList.toggle('vid',vid);self.Capacitor?.Plugins?.SystemBars?.setStyle?.({style:vid||m=='dark'?'DARK':m=='light'?'LIGHT':'DEFAULT'})?.catch?.(()=>{});
   $$('meta[name=theme-color]').forEach((t,i)=>t.content=vid?'#000000':m=='dark'||(!m&&i)?'#0a0a0a':'#ffffff')};
  const o=new MutationObserver(bars);o.observe($('#app'),{attributes:true,attributeFilter:['class']});o.observe($('#layer'),{childList:true});o.observe($('#gate'),{attributes:true,attributeFilter:['hidden']});o.observe(document.documentElement,{attributes:true,attributeFilter:['data-mode']});bars()}
+self.scoopUp=1;try{sessionStorage.removeItem('scoop-try')}catch{}

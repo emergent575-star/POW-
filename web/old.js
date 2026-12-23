@@ -9,3 +9,5 @@ add(self,'BroadcastChannel',class extends EventTarget{constructor(n){super();thi
 if(!('inert'in HTMLElement.prototype))Object.defineProperty(HTMLElement.prototype,'inert',{configurable:true,get(){return this.hasAttribute('inert')},set(v){this.toggleAttribute('inert',!!v)}});
 add(self.CanvasRenderingContext2D?.prototype,'roundRect',function(x,y,w,h,r){r=Math.min(r,w/2,h/2);this.moveTo(x+r,y);this.arcTo(x+w,y,x+w,y+h,r);this.arcTo(x+w,y+h,x,y+h,r);this.arcTo(x,y+h,x,y,r);this.arcTo(x,y,x+w,y,r);this.closePath()});
 })();
+// If the page opens in the seconds while an update is being published, its files may not match. Try again instead of getting stuck.
+addEventListener('error',e=>{if(self.scoopUp||!/SyntaxError|import|export/i.test(e.message||'')&&e.target?.tagName!='SCRIPT')return;let n=9;try{n=+sessionStorage.getItem('scoop-try')||0;sessionStorage.setItem('scoop-try',n+1)}catch{}if(n<4)setTimeout(()=>location.reload(),1500*(n+1))},true);
