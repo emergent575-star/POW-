@@ -1,0 +1,38 @@
+# Builds POW.ipa without an Apple Developer account.
+# The IPA is unsigned: sign it when you install it (AltStore, Sideloadly and similar).
+workflows:
+  ios-ipa:
+    name: POW iPhone app (IPA)
+    max_build_duration: 45
+    instance_type: mac_mini_m2
+    environment:
+      node: 22
+      xcode: latest
+    scripts:
+      - name: Install packages
+        script: npm ci
+      - name: Copy the app into the iPhone project
+        script: npx cap sync ios
+      - name: Build
+        script: |
+          set -o pipefail
+          xcodebuild build \
+            -project ios/App/App.xcodeproj \
+            -scheme App \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build/dd \
+            CURRENT_PROJECT_VERSION="${PROJECT_BUILD_NUMBER:-1}" \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            2>&1 | tee build.log | tail -80
+      - name: Make the IPA
+        script: |
+          set -e
+          mkdir -p build/ipa/Payload
+          cp -R build/dd/Build/Products/Release-iphoneos/App.app build/ipa/Payload/
+          test -f build/ipa/Payload/App.app/public/index.html
+          (cd build/ipa && zip -qry ../POW.ipa Payload)
+          ls -lh build/POW.ipa
+    artifacts:
+      - build/POW.ipa
+      - build.log

@@ -1,0 +1,1 @@
+{ "appId": "app.pow.social", "appName": "POW", "webDir": "web", "ios": { "contentInset": "never", "backgroundColor": "#00ab7c" } }

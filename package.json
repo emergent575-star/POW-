@@ -1,0 +1,8 @@
+{
+  "name": "pow",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": { "start": "python3 -m http.server 8123 -d web", "ios": "cap sync ios" },
+  "dependencies": { "@capacitor/core": "8.7.2", "@capacitor/ios": "8.7.2" },
+  "devDependencies": { "@capacitor/cli": "8.7.2" }
+}
