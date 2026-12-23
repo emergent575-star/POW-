@@ -1,8 +1,8 @@
-# Builds POW.ipa without an Apple Developer account.
+# Builds Scoop.ipa without an Apple Developer account.
 # The IPA is unsigned: sign it when you install it (AltStore, Sideloadly and similar).
 workflows:
   ios-ipa:
-    name: POW iPhone app (IPA)
+    name: Scoop iPhone app (IPA)
     max_build_duration: 45
     instance_type: mac_mini_m2
     environment:
@@ -31,8 +31,8 @@ workflows:
           mkdir -p build/ipa/Payload
           cp -R build/dd/Build/Products/Release-iphoneos/App.app build/ipa/Payload/
           test -f build/ipa/Payload/App.app/public/index.html
-          (cd build/ipa && zip -qry ../POW.ipa Payload)
-          ls -lh build/POW.ipa
+          (cd build/ipa && zip -qry ../Scoop.ipa Payload)
+          ls -lh build/Scoop.ipa
     artifacts:
-      - build/POW.ipa
+      - build/Scoop.ipa
       - build.log

@@ -1,6 +1,6 @@
-// POW data layer: storage, people, posts, encryption. Every person writes only their own documents.
+// Scoop data layer: storage, people, posts, encryption. Every person writes only their own documents.
 export const NATIVE=!!self.Capacitor?.isNativePlatform?.();
-export const LINK=NATIVE?'https://pow-279.pages.dev/':/^(localhost|127\.)/.test(location.hostname)?'':location.origin+'/';
+export const LINK=NATIVE?'https://scoop-3pv.pages.dev/':/^(localhost|127\.)/.test(location.hostname)?'':location.origin+'/';
 export let auth=null,recovering=false;let mediaUrl;
 export const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';');
@@ -16,8 +16,8 @@ export const ago=t=>{const s=(Date.now()-t)/1e3;return s<60?'now':s<3600?(s/60|0
 export const pl=(n,w)=>num(n)+' '+w+(n==1?'':'s');
 export const mmss=s=>(s/60|0)+':'+String(Math.floor(s%60)).padStart(2,'0');
 
-export const SOUNDS=[['bounce','Bounce House',16],['golden-hour','Golden Hour',20.9],['pan-flip','Pan Flip',15],['night-cat','Night Cat',18.5],['deep-blue','Deep Blue',19],['arcade-run','Arcade Run',13.7]].map(([f,title,dur])=>({id:'pow-'+f,title,by:'pow',url:'sounds/'+f+'.mp3',dur}));
-const POWP={handle:'pow',name:'POW',bio:'',builtin:1};
+export const SOUNDS=[['bounce','Bounce House',16],['golden-hour','Golden Hour',20.9],['pan-flip','Pan Flip',15],['night-cat','Night Cat',18.5],['deep-blue','Deep Blue',19],['arcade-run','Arcade Run',13.7]].map(([f,title,dur])=>({id:'pow-'+f /* kept: posts already use these ids */,title,by:'scoop',url:'sounds/'+f+'.mp3',dur}));
+const BRAND={handle:'scoop',name:'Scoop',bio:'',builtin:1};
 
 export const S={uid:null,ready:false,mode:'loading',canWrite:false,admin:false,me:null,posts:new Map,comments:new Map,idx:{},
  profiles:new Map,feed:new Map,acts:new Map,talk:new Map,mail:new Map,live:new Map,mod:new Map,priv:new Map};
@@ -31,25 +31,25 @@ export const cap=n=>use(n);
 /* ---------- local preview store: same calls as the hosted one ---------- */
 function localDb(){
   const ls=(()=>{try{localStorage.setItem('_','');return localStorage}catch{const m={};return{getItem:k=>m[k]??null,setItem:(k,v)=>m[k]=v,removeItem:k=>delete m[k]}}})();
-  const L=new Map,ch=self.BroadcastChannel?new BroadcastChannel('powdb'):{postMessage(){}};
-  const rd=c=>JSON.parse(ls.getItem('pow:'+c)||'{}');
+  const L=new Map,ch=self.BroadcastChannel?new BroadcastChannel('scoopdb'):{postMessage(){}};
+  const rd=c=>JSON.parse(ls.getItem('scoop:'+c)||'{}');
   const snap=c=>({docs:Object.entries(rd(c)).map(([id,d])=>({id,exists:true,data:()=>d})),metadata:{fromCache:false}});
   const fire=c=>L.get(c)?.forEach(f=>f(snap(c)));ch.onmessage=e=>fire(e.data);
-  const wr=(c,id,d)=>{const o=rd(c);if(d)o[id]=d;else delete o[id];ls.setItem('pow:'+c,JSON.stringify(o));fire(c);ch.postMessage(c)};
+  const wr=(c,id,d)=>{const o=rd(c);if(d)o[id]=d;else delete o[id];ls.setItem('scoop:'+c,JSON.stringify(o));fire(c);ch.postMessage(c)};
   const doc=p=>{const i=p.lastIndexOf('/'),c=p.slice(0,i),id=p.slice(i+1);return{get:async()=>{const d=rd(c)[id];return{exists:!!d,data:()=>d,metadata:{fromCache:false}}},set:async d=>wr(c,id,d),delete:async()=>wr(c,id),acquire:async()=>({acquired:true})}};
   return{doc,collection:c=>({onSnapshot(f){L.set(c,[...(L.get(c)||[]),f]);setTimeout(()=>f(snap(c)));return()=>{}}})};
 }
-const idb=()=>new Promise((r,j)=>{const q=indexedDB.open('pow',1);q.onupgradeneeded=()=>{q.result.createObjectStore('blobs');q.result.createObjectStore('drafts')};q.onsuccess=()=>r(q.result);q.onerror=()=>j(q.error)});
+const idb=()=>new Promise((r,j)=>{const q=indexedDB.open('scoop',1);q.onupgradeneeded=()=>{q.result.createObjectStore('blobs');q.result.createObjectStore('drafts')};q.onsuccess=()=>r(q.result);q.onerror=()=>j(q.error)});
 export async function store(name,mode,f){const d=await idb();return new Promise((r,j)=>{const t=d.transaction(name,mode),q=f(t.objectStore(name));t.oncomplete=()=>{r(q?.result);d.close()};t.onerror=()=>j(t.error)})}
 async function localUse(n){
   if(n=='db')return localDb();
   if(n=='user'){const u=new URLSearchParams(location.search).get('u')||'local';return{id:async()=>u,can:async()=>true,canEdit:async()=>true}}
   if(n=='assets'){try{const k=await store('blobs','readonly',s=>s.getAllKeys()),v=await store('blobs','readonly',s=>s.getAll());k.forEach((x,i)=>blobs.set(x,URL.createObjectURL(v[i])))}catch{}
-    const bc=self.BroadcastChannel&&new BroadcastChannel('powblob');if(bc)bc.onmessage=e=>{blobs.set(e.data[0],URL.createObjectURL(e.data[1]));changed('feed')};
+    const bc=self.BroadcastChannel&&new BroadcastChannel('scoopblob');if(bc)bc.onmessage=e=>{blobs.set(e.data[0],URL.createObjectURL(e.data[1]));changed('feed')};
     return{async upload(b){const id='b'+uidgen();blobs.set(id,URL.createObjectURL(b));bc?.postMessage([id,b]);try{await store('blobs','readwrite',s=>s.put(b,id))}catch{}return{id}},async delete(id){try{await store('blobs','readwrite',s=>s.delete(id))}catch{}}}}
   if(n=='room')return localRoom();
   return null}
-function localRoom(){const me=uidgen();return{async join(name){const c=new BroadcastChannel('powroom-'+name),H={},ps=new Map([[me,{peer:me,isMe:true,presence:{}}]]);let pf;
+function localRoom(){const me=uidgen();return{async join(name){const c=new BroadcastChannel('scooproom-'+name),H={},ps=new Map([[me,{peer:me,isMe:true,presence:{}}]]);let pf;
   const say=()=>c.postMessage({hi:me});c.onmessage=e=>{const d=e.data;if(d.bye){ps.delete(d.bye);pf?.({peers:[...ps.values()]})}else if(d.hi){if(!ps.has(d.hi)){ps.set(d.hi,{peer:d.hi,presence:{}});say()}pf?.({peers:[...ps.values()]})}else H[d.t]?.({data:d.d,by:d.by,peer:d.p})};say();
   return{on:(t,f)=>{H[t]=f},emit:async(t,d)=>{const m={t,d,by:S.uid,p:me};c.postMessage(m);H[t]?.({data:d,by:S.uid,peer:me})},onPeers:f=>{pf=f;f({peers:[...ps.values()]})},presence:async()=>{},leave:async()=>{c.postMessage({bye:me});c.close()}}}}}
 
@@ -77,8 +77,7 @@ export async function boot(){
 const pend=new Map,busy=new Map;
 const pathOf=(c,id)=>(c=='priv'?'data/users/'+S.uid:c=='mod'?'moderation':c)+'/'+id;
 export async function save(c,fn,id=S.uid){
-  if(!S.canWrite&&c!='priv')throw Error('Sign in to do that.');
-  if(!S.uid)throw Error('Sign in to do that.');
+  if(!S.uid)throw Object.assign(Error('Sign in to do that.'),{code:'signin'});
   if(!loaded.has(c))throw Error('Still loading. Try again in a moment.');
   const d=clone(S[c].get(id));fn(d);S[c].set(id,d);
   if(!pend.has(c))pend.set(c,new Map);pend.get(c).set(id,d);changed(c);
@@ -86,7 +85,7 @@ export async function save(c,fn,id=S.uid){
   const run=(async()=>{try{let x;do{x=pend.get(c).get(id);
       try{await db.doc(pathOf(c,id)).set(x)}catch(e){if(e.code!='unavailable')throw e;await new Promise(r=>setTimeout(r,500+Math.random()*600));await db.doc(pathOf(c,id)).set(x)}
     }while(pend.get(c).get(id)!==x)}
-    catch(e){if(e.code=='invalid_argument'&&c!='priv')S.canWrite=false;throw Error(e.code=='quota_exceeded'?'POW is full. Delete something and try again.':e.code=='invalid_argument'?'That didn’t save. Try again.':'That didn’t save. Try again.')}
+    catch(e){if(e.code=='invalid_argument'&&c!='priv')S.canWrite=false;throw Error(e.code=='quota_exceeded'?'Scoop is full. Delete something and try again.':e.code=='invalid_argument'?'That didn’t save. Try again.':'That didn’t save. Try again.')}
     finally{pend.get(c).delete(id);if(!pend.get(c).size)pend.delete(c);busy.delete(k)}})();
   busy.set(k,run);return run}
 export const prefs=()=>S.priv.get('prefs')||{},favs=()=>S.priv.get('favs')||{},hist=()=>S.priv.get('history')||{};
@@ -113,8 +112,8 @@ function open(id,p,key,topic){const k=id+p.i;if(opened.has(k))return opened.get(
 const rawKey=async(o,by)=>dec(await pair(by),o.w[S.uid]);
 
 /* ---------- people ---------- */
-export const person=u=>u=='pow'?POWP:S.profiles.get(u)||{handle:'unknown',name:'Someone',gone:1};
-export const byHandle=h=>{h=h.toLowerCase();if(h=='pow')return'pow';for(const[u,p]of S.profiles)if(p.handle==h)return u};
+export const person=u=>u=='scoop'?BRAND:S.profiles.get(u)||{handle:'unknown',name:'Someone',gone:1};
+export const byHandle=h=>{h=h.toLowerCase();if(h=='scoop')return'scoop';for(const[u,p]of S.profiles)if(p.handle==h)return u};
 export const follows=(a,b)=>!!S.acts.get(a)?.follows?.[b]&&(!S.profiles.get(b)?.private||!!S.profiles.get(b).ok?.[a]);
 export const requested=(a,b)=>!!S.acts.get(a)?.follows?.[b]&&!follows(a,b);
 export const friends=(a,b)=>follows(a,b)&&follows(b,a);
@@ -179,7 +178,7 @@ export async function comment(pid,t,r){const p=S.posts.get(pid),c={id:uidgen(),p
   return save('talk',d=>{d.c=[...(d.c||[]),c].slice(-900)})}
 export const uncomment=id=>save('talk',d=>{d.c=(d.c||[]).filter(c=>c.id!=id)});
 export async function claim(h){h=h.toLowerCase();if(!/^[a-z0-9_.]{3,20}$/.test(h))throw Error('Use 3 to 20 letters, numbers, dots or underscores.');
-  if(h=='pow'||people().some(p=>p.handle==h&&p.uid!=S.uid))throw Error('@'+h+' is taken. Try another.');
+  if(h=='scoop'||h=='pow'||people().some(p=>p.handle==h&&p.uid!=S.uid))throw Error('@'+h+' is taken. Try another.');
   if(db.claim){if(!await db.claim(h))throw Error('@'+h+' is taken. Try another.');return h}
   const ref=db.doc('handles/'+h);let l;try{l=await ref.acquire({holder:S.uid,ttlMs:8000})}catch{throw Error('You can watch here, but making an account needs permission from the owner.')}
   const g=await ref.get();if(!l.acquired||(g.exists&&g.data().uid&&g.data().uid!=S.uid))throw Error('@'+h+' is taken. Try another.');
@@ -203,12 +202,12 @@ export function chats(){const m=new Map,get=(id,x)=>{if(!m.has(id))m.set(id,{id,
     const rule=S.me?.dm||'everyone',mine=c.msgs.some(x=>x.by==S.uid)||from==S.uid||p.okchat?.[c.id];if(!mine&&(rule=='none'||(rule=='friends'&&!friends(S.uid,from))))continue;
     c.request=!mine&&!follows(S.uid,from);c.unread=c.msgs.filter(x=>x.by!=S.uid&&x.ts>(p.read?.[c.id]||0)).length;out.push(c)}
   return out.sort((a,b)=>(b.last?.ts||0)-(a.last?.ts||0))}
-export async function send(chat,body){let k;if(chat.group)k=await aes(await rawKey(chat,chat.by));else try{k=await pair(chat.other)}catch{throw Error('This person hasn’t opened POW since joining, so they can’t get messages yet.')}
+export async function send(chat,body){let k;if(chat.group)k=await aes(await rawKey(chat,chat.by));else try{k=await pair(chat.other)}catch{throw Error('This person hasn’t opened Scoop since joining, so they can’t get messages yet.')}
   const m={id:uidgen(),to:chat.id,ts:Date.now(),...await enc(k,body)};opened.set(m.id+m.i,body);
   return save('mail',d=>{d.msgs=[...(d.msgs||[]),m];while(JSON.stringify(d.msgs).length>200000)d.msgs.shift()})}
 export const chatWith=u=>chats().find(c=>c.id==dmId(u))||{id:dmId(u),m:[S.uid,u],other:u,msgs:[],react:{}};
 export async function newGroup(name,ids){const r=b64(crypto.getRandomValues(new Uint8Array(32))),m=[S.uid,...ids],c={id:'g'+uidgen(),name,m,w:await wrapFor(r,m)};await save('mail',d=>{(d.chats??=[]).push(c)});return c.id}
-export const canDM=u=>{const r=S.profiles.get(u)?.dm||'everyone';return u!='pow'&&(r=='everyone'||(r=='friends'&&friends(S.uid,u))||chatWith(u).msgs.some(m=>m.by==u))};
+export const canDM=u=>{const r=S.profiles.get(u)?.dm||'everyone';return u!='scoop'&&(r=='everyone'||(r=='friends'&&friends(S.uid,u))||chatWith(u).msgs.some(m=>m.by==u))};
 
 /* ---------- notifications are worked out from what others did ---------- */
 export function notes(){const o=[],me=S.uid,off=prefs().mute||{},h=S.me?.handle;if(!me)return o;const add=(type,by,ts,x)=>{if(by!=me&&!blocked(by)&&!off[type])o.push({type,by,ts,...x})};

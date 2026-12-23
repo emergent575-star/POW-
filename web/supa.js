@@ -1,4 +1,4 @@
-// POW on Supabase: accounts, data, files and live rooms. Access rules live in the database, not here.
+// Scoop on Supabase: accounts, data, files and live rooms. Access rules live in the database, not here.
 const URL0='https://cusioijoyeogxyudmhkb.supabase.co',KEY='sb_publishable_LsQI9YuJqAgRCOtcOjkx_Q_Fj51RlLe';
 export const recovering=/type=recovery/.test(location.hash);
 const sb=self.supabase.createClient(URL0,KEY);
@@ -24,7 +24,7 @@ const load=()=>loading??=(async()=>{try{touched.clear();
   for(const c of COLS)fresh(c,docs.filter(r=>r.col==c));fresh('moderation',mod);fresh('priv',priv);fresh('mail',mail)}
   finally{loading=null}})();
 const keepLoading=()=>load().catch(e=>{console.warn('load',e.message);setTimeout(keepLoading,3000)});
-function listen(){const ch=sb.channel('pow-data');let up=0;
+function listen(){const ch=sb.channel('scoop-data');let up=0;
   const on=(table,filter)=>ch.on('postgres_changes',{event:'*',schema:'public',table,...(filter?{filter}:{})},async p=>{
     const r=p.eventType=='DELETE'?p.old:p.new,c=table=='docs'?r.col:cOf(table);if(!c)return;
     if(p.eventType=='DELETE'){touched.add(c+keyOf(c,r));if(!bin(c).delete(keyOf(c,r)))return}
@@ -58,7 +58,7 @@ const EXT={'video/mp4':'mp4','video/webm':'webm','video/quicktime':'mov','image/
 const box=sb.storage.from('media');
 export const mediaUrl=id=>URL0+'/storage/v1/object/public/media/'+id;
 const assets={async upload(b){const id=me+'/'+crypto.randomUUID()+'.'+(EXT[b.type]||'bin');const{error}=await box.upload(id,b,{contentType:b.type,cacheControl:'31536000'});
-    if(error)throw Error(/mime/i.test(error.message)?'POW can’t use that kind of file.':/size|large/i.test(error.message)?'That file is too big.':'The upload failed. Check your connection and try again.');return{id}},
+    if(error)throw Error(/mime/i.test(error.message)?'Scoop can’t use that kind of file.':/size|large/i.test(error.message)?'That file is too big.':'The upload failed. Check your connection and try again.');return{id}},
   async delete(id){if(id.startsWith(me+'/'))await box.remove([id])}};
 
 /* ---------- live rooms: the database stamps who said what ---------- */
@@ -75,11 +75,13 @@ export async function use(n){return{db,assets:me?assets:null,room,user:{async id
     can:async()=>!!me,canEdit:async()=>!!me&&!!(await sb.from('admins').select('uid').maybeSingle()).data}}[n]||null}
 
 /* ---------- accounts ---------- */
-const SAY={invalid_credentials:'That email and password don’t match.',user_already_exists:'That email already has an account. Sign in instead.',email_exists:'That email already has an account. Sign in instead.',weak_password:'Use a longer or less common password.',email_not_confirmed:'Open the link in the email we sent you first.',same_password:'That’s already your password.',email_address_invalid:'That email address doesn’t look right.',over_email_send_rate_limit:'POW has sent too many emails. Try again in an hour.',email_address_not_authorized:'POW can’t send emails to that address yet.',over_request_rate_limit:'Too many tries. Wait a few minutes.',signup_disabled:'New accounts are closed right now.'};
-const au=r=>{if(r.error)throw Error(SAY[r.error.code]||(r.error.status?'That didn’t work. Try again.':'POW can’t connect. Check your internet.'));return r.data};
-const home=()=>self.Capacitor?.isNativePlatform?.()?'https://pow-279.pages.dev/':location.origin+'/';
+const SAY={invalid_credentials:'That email and password don’t match.',user_already_exists:'That email already has an account. Sign in instead.',email_exists:'That email already has an account. Sign in instead.',weak_password:'Use a longer or less common password.',email_not_confirmed:'Open the link in the email we sent you first.',same_password:'That’s already your password.',email_address_invalid:'That email address doesn’t look right.',over_email_send_rate_limit:'Scoop has sent too many emails. Try again in an hour.',email_address_not_authorized:'Scoop can’t send emails to that address yet.',over_request_rate_limit:'Too many tries. Wait a few minutes.',slow_down:'Too many new accounts from here. Try again in an hour.',signup_disabled:'New accounts are closed right now.'};
+const au=r=>{if(r.error)throw Error(SAY[r.error.code]||(r.error.status?'That didn’t work. Try again.':'Scoop can’t connect. Check your internet.'));return r.data};
+const home=()=>self.Capacitor?.isNativePlatform?.()?'https://scoop-3pv.pages.dev/':location.origin+'/';
 export const auth={
-  up:async(email,password)=>!!au(await sb.auth.signUp({email,password,options:{emailRedirectTo:home()}})).session,
+  // accounts work straight away: the signup function makes them already confirmed
+  async up(email,password){let r;try{r=await fetch(URL0+'/functions/v1/signup',{method:'POST',headers:{'content-type':'application/json',apikey:KEY},body:JSON.stringify({email,password})})}catch{throw Error('Scoop can’t connect. Check your internet.')}
+    const d=await r.json().catch(()=>({}));if(!r.ok)throw Error(SAY[d.code]||'That didn’t work. Try again.');await auth.in(email,password)},
   in:async(email,password)=>{au(await sb.auth.signInWithPassword({email,password}))},
   forgot:async email=>{au(await sb.auth.resetPasswordForEmail(email,{redirectTo:home()}))},
   password:async password=>{au(await sb.auth.updateUser({password}))},

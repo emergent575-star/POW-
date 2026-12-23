@@ -7,7 +7,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>en</string>
 	<key>CFBundleDisplayName</key>
-	<string>POW</string>
+	<string>Scoop</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -65,12 +65,12 @@
 	<key>UIViewControllerBasedStatusBarAppearance</key>
 	<true/>
 	<key>NSCameraUsageDescription</key>
-	<string>POW uses your camera to record videos and go LIVE.</string>
+	<string>Scoop uses your camera to record videos and go LIVE.</string>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>POW uses your microphone to record sound for videos, voiceovers and LIVE.</string>
+	<string>Scoop uses your microphone to record sound for videos, voiceovers and LIVE.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>POW opens your photos so you can post them.</string>
+	<string>Scoop opens your photos so you can post them.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
-	<string>POW saves videos to your photos when you ask it to.</string>
+	<string>Scoop saves videos to your photos when you ask it to.</string>
 </dict>
 </plist>

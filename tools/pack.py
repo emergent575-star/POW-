@@ -2,7 +2,7 @@
 import base64,json,os,sys
 R=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))+'/web'
 T={'html':'text/html; charset=utf-8','css':'text/css; charset=utf-8','js':'text/javascript; charset=utf-8','svg':'image/svg+xml','mp3':'audio/mpeg'}
-fs=['index.html','pow.css','core.js','ui.js','app.js','studio.js','live.js','supa.js','vendor/supabase.js','logo.svg','icon.svg']+['sounds/'+f for f in sorted(os.listdir(R+'/sounds')) if f.endswith('.mp3')]
+fs=['index.html','app.css','core.js','ui.js','app.js','studio.js','live.js','gate.js','old.js','supa.js','vendor/supabase.js','logo.svg','icon.svg']+['sounds/'+f for f in sorted(os.listdir(R+'/sounds')) if f.endswith('.mp3')]
 F={};import hashlib
 for f in fs:
     b=open(R+'/'+f,'rb').read();e=f.rsplit('.',1)[1];F['/'+f]=[T[e],hashlib.sha256(b).hexdigest()[:16]]+([1,base64.b64encode(b).decode()] if e=='mp3' else [0,b.decode()])
